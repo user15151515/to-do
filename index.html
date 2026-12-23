@@ -433,12 +433,18 @@ ul.drop{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 .pr-card .pr-li em{font-style:normal;color:#888;font-size:calc(8pt * var(--k))}
 .pr-blank{height:14mm;background:repeating-linear-gradient(to bottom,transparent 0 6.5mm,#e6e6e6 6.5mm 6.7mm)}
 .pr-note{margin:2mm 0 0;padding-left:2.4mm;border-left:.5mm solid #ccc;font-size:calc(8.6pt * var(--k));line-height:1.35;color:#444;white-space:pre-wrap}
+@page{size:A4;margin:0}
+/* html.pr-on is set by script while printing, so the layout doesn't depend on the browser applying @media print (Safari) */
+html.pr-on,html.pr-on body{background:#fff!important;padding:0!important;margin:0!important;color:#111}
+html.pr-on body>*:not(#print){display:none!important}
+html.pr-on #print{display:block!important}
 @media print{
-  @page{size:A4;margin:0}
   html,body{background:#fff!important;padding:0!important;margin:0!important;color:#111}
   body>*:not(#print){display:none!important}
   #print{display:block!important}
 }
+#ver{position:fixed;right:8px;bottom:6px;font:10px/1 var(--ui);color:var(--muted,#999);opacity:.55;pointer-events:none;z-index:1}
+@media print{#ver{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -460,6 +466,7 @@ ul.drop{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 <div id="toast" hidden></div>
 <div id="syncbar" hidden></div>
 <div id="print" aria-hidden="true"></div>
+<div id="ver"></div>
 <div id="menu" hidden></div>
 <div id="planner" hidden></div>
 
@@ -1614,11 +1621,21 @@ function printPages(f){
 function doPrint(f){
   printing = true; hideMenu(); $('#sheet').hidden = true;
   let html; try { html = printPages(f || S.filter); } catch (err) { console.error(err); html = (f === 'all' ? S.papers : S.papers.filter(p => p.subject === (f || S.filter))).filter(p => !isHidden(p)).map(cardHtml).join(''); }
-  $('#print').innerHTML = html; void $('#print').offsetHeight;
+  $('#print').innerHTML = html; prOn(); void $('#print').offsetHeight;
   window.print();
 }
-window.addEventListener('beforeprint', () => { if (!printing) $('#print').innerHTML = printPages(S.filter); });
-window.addEventListener('afterprint', () => { printing = false; $('#print').innerHTML = ''; });
+const APP_V = 'v46';   // keep in step with the cache name in sw.js
+$('#ver').textContent = APP_V;
+function prOn(){ document.documentElement.classList.add('pr-on'); }
+function prOff(){ printing = false; document.documentElement.classList.remove('pr-on'); $('#print').innerHTML = ''; }
+// Cmd/Ctrl+P too: our layout, built before the browser takes the page
+function prBefore(){ if (!printing) { printing = true; try { $('#print').innerHTML = printPages(S.filter); } catch (err) { console.error(err); } } prOn(); }
+window.addEventListener('beforeprint', prBefore);
+window.addEventListener('afterprint', prOff);
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); doPrint(S.filter); } }, true);
+try { const mq = matchMedia('print'); const f = m => m.matches ? prBefore() : prOff(); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); } catch {}
+// if the browser never says printing ended, the app comes back on the next touch
+['pointerdown', 'keydown', 'focus'].forEach(t => window.addEventListener(t, () => { if (document.documentElement.classList.contains('pr-on') && !matchMedia('print').matches) setTimeout(() => { if (!matchMedia('print').matches) prOff(); }, 300); }, true));
 
 /* ---------- keyboard shortcuts sheet ---------- */
 function openKeys(){
