@@ -434,6 +434,11 @@ ul.drop{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 .pr-blank{height:14mm;background:repeating-linear-gradient(to bottom,transparent 0 6.5mm,#e6e6e6 6.5mm 6.7mm)}
 .pr-note{margin:2mm 0 0;padding-left:2.4mm;border-left:.5mm solid #ccc;font-size:calc(8.6pt * var(--k));line-height:1.35;color:#444;white-space:pre-wrap}
 @page{size:A4;margin:0}
+/* Safari keeps its own print margins: the sheet is drawn inside 12 mm on every side instead */
+html.safari .pr-page{width:186mm;height:268mm}
+html.safari .pr-pos{margin:0}
+html.safari .pr-card{width:91mm}
+html.safari .pr-card.wide{width:186mm}
 /* html.pr-on is set by script while printing, so the layout doesn't depend on the browser applying @media print (Safari) */
 html.pr-on,html.pr-on body{background:#fff!important;padding:0!important;margin:0!important;color:#111}
 html.pr-on body>*:not(#print){display:none!important}
@@ -1583,7 +1588,7 @@ function printPages(f){
   if (!ps.length) return '<div class="pr-page"><p>No hay papeles.</p></div>';
   const box = document.createElement('div'); box.className = 'pr-measure'; document.documentElement.appendChild(box);   // outside <body>: measurable also while printing
   const ruler = document.createElement('div'); ruler.style.width = '100mm'; box.appendChild(ruler);
-  const mm = ruler.getBoundingClientRect().width / 100 || 3.7795, PH = 280, CW = 95, GAP = 4, W = 194;
+  const mm = ruler.getBoundingClientRect().width / 100 || 3.7795, GAP = 4, [PH, CW, W] = SAFARI ? [268, 91, 186] : [280, 95, 194];
   // measure every card narrow (one column) and wide (whole width, lines in two columns) at text scale k
   const measure = (k, list = ps) => list.map(p => {
     box.insertAdjacentHTML('beforeend', cardHtml(p));
@@ -1622,20 +1627,25 @@ function doPrint(f){
   printing = true; hideMenu(); $('#sheet').hidden = true;
   let html; try { html = printPages(f || S.filter); } catch (err) { console.error(err); html = (f === 'all' ? S.papers : S.papers.filter(p => p.subject === (f || S.filter))).filter(p => !isHidden(p)).map(cardHtml).join(''); }
   $('#print').innerHTML = html; prOn(); void $('#print').offsetHeight;
+  sawBefore = false;
   window.print();
+  // the browser didn't open its dialog: back to the app, and say how to print
+  setTimeout(() => { if (!sawBefore && !matchMedia('print').matches) { prOff(); toast(SAFARI ? 'Pulsa ⌘P para imprimir' : 'Pulsa Ctrl+P para imprimir', () => {}, 6000); } }, 1500);
 }
-const APP_V = 'v46';   // keep in step with the cache name in sw.js
+const APP_V = 'v47';   // keep in step with the cache name in sw.js
 $('#ver').textContent = APP_V;
+const SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);
+if (SAFARI) { document.documentElement.classList.add('safari'); document.head.insertAdjacentHTML('beforeend', '<style>@page{size:A4;margin:12mm}</style>'); }
+let sawBefore = false;
 function prOn(){ document.documentElement.classList.add('pr-on'); }
 function prOff(){ printing = false; document.documentElement.classList.remove('pr-on'); $('#print').innerHTML = ''; }
 // Cmd/Ctrl+P too: our layout, built before the browser takes the page
-function prBefore(){ if (!printing) { printing = true; try { $('#print').innerHTML = printPages(S.filter); } catch (err) { console.error(err); } } prOn(); }
+function prBefore(){ sawBefore = true; if (!printing) { printing = true; try { $('#print').innerHTML = printPages(S.filter); } catch (err) { console.error(err); } } prOn(); }
 window.addEventListener('beforeprint', prBefore);
 window.addEventListener('afterprint', prOff);
-document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); doPrint(S.filter); } }, true);
-try { const mq = matchMedia('print'); const f = m => m.matches ? prBefore() : prOff(); mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); } catch {}
+try { const mq = matchMedia('print'); const f = m => { if (m.matches) prBefore(); }; mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f); } catch {}
 // if the browser never says printing ended, the app comes back on the next touch
-['pointerdown', 'keydown', 'focus'].forEach(t => window.addEventListener(t, () => { if (document.documentElement.classList.contains('pr-on') && !matchMedia('print').matches) setTimeout(() => { if (!matchMedia('print').matches) prOff(); }, 300); }, true));
+['pointerdown'].forEach(t => window.addEventListener(t, () => { if (document.documentElement.classList.contains('pr-on') && !matchMedia('print').matches) setTimeout(() => { if (!matchMedia('print').matches) prOff(); }, 300); }, true));
 
 /* ---------- keyboard shortcuts sheet ---------- */
 function openKeys(){
