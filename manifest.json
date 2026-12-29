@@ -1,6 +1,6 @@
 {
-  "name": "Semestre",
-  "short_name": "Semestre",
+  "name": "to-do",
+  "short_name": "to-do",
   "description": "Tareas por asignatura y examen",
   "start_url": "./",
   "scope": "./",

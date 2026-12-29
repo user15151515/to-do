@@ -1,4 +1,4 @@
-const C='semestre-v50';
+const C='semestre-v51';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -10,8 +10,8 @@ self.addEventListener('fetch',e=>{
 });
 // Notificaciones: llegan desde el envío programado (.github/notify.mjs), también con la app cerrada
 self.addEventListener('push',e=>{
-  let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:'Semestre',body:e.data?e.data.text():''}}
-  e.waitUntil(self.registration.showNotification(d.title||'Semestre',{body:d.body||'',tag:d.tag,icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./'}}));
+  let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:'to-do',body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'to-do',{body:d.body||'',tag:d.tag,icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./'}}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();

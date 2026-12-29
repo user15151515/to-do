@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Semestre">
+<meta name="apple-mobile-web-app-title" content="to-do">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<title>Semestre</title>
+<title>to-do</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
@@ -1306,7 +1306,7 @@ function syncTabHtml(){
     </section>
     <section class="sec">
       <h3>eCampus</h3>
-      <p class="note small">Para apuntar desde eCampus: pega este código en la pestaña "Apuntar en Semestre" del script.</p>
+      <p class="note small">Para apuntar desde eCampus: pega este código en la pestaña "Apuntar en to-do" del script.</p>
       <div class="row"><button class="btn ghostb" data-act="copyCode">Copiar código para eCampus</button></div>
     </section>`;
 }
@@ -1634,7 +1634,7 @@ function doPrint(f){
   // the browser didn't open its dialog: back to the app, and say how to print
   setTimeout(() => { if (!sawBefore && !matchMedia('print').matches) { prOff(); toast(SAFARI ? 'Pulsa ⌘P para imprimir' : 'Pulsa Ctrl+P para imprimir', () => {}, 6000); } }, 1500);
 }
-const APP_V = 'v50';   // keep in step with the cache name in sw.js
+const APP_V = 'v51';   // keep in step with the cache name in sw.js
 $('#ver').textContent = APP_V;
 const SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);
 if (SAFARI) { document.documentElement.classList.add('safari'); document.head.insertAdjacentHTML('beforeend', '<style>@page{size:A4;margin:12mm}</style>'); }
@@ -1780,7 +1780,7 @@ const A = {
     if (err) { const mm = $('#pushMsg'); if (mm) mm.textContent = err; else toast(err, () => openSheet(), 8000); }
   },
   async pushOff(){ await disablePush(); openSheet(); },
-  async pushTest(){ try { const reg = await navigator.serviceWorker.ready; reg.showNotification('Semestre', { body:'Así se verán los avisos.', icon:'icon-192.png', tag:'test' }); } catch(e){} },
+  async pushTest(){ try { const reg = await navigator.serviceWorker.ready; reg.showNotification('to-do', { body:'Así se verán los avisos.', icon:'icon-192.png', tag:'test' }); } catch(e){} },
   nDaily(_, b){ setNotif({ daily:notifCfg.daily ? '' : ($('#nDailyT')?.value || '08:30') }); b.classList.toggle('on', !!notifCfg.daily); },
   nDates(_, b){ setNotif({ dates:!notifCfg.dates, datesTime:$('#nDatesT')?.value || '19:00' }); b.classList.toggle('on', !!notifCfg.dates); },
   remOpen(id, b){ remDraft = { d:0 }; menu.innerHTML = remHtml(b.dataset.k, id); },

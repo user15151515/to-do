@@ -1,4 +1,4 @@
-// Sends the push notifications of Semestre. Runs every few minutes from GitHub Actions.
+// Sends the push notifications of to-do. Runs every few minutes from GitHub Actions.
 // Needs one secret, PUSH_KEY: the private VAPID key. It also decrypts the board codes the app registers.
 import webpush from 'web-push';
 import crypto from 'node:crypto';
